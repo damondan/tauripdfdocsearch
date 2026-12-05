@@ -10,6 +10,13 @@
     "sql:default",
     "dialog:allow-save",
     "dialog:allow-message",
-    "fs:allow-write-text-file"
+    "fs:allow-write-text-file",
+    {
+      "identifier": "fs:allow-mkdir",
+      "allow": [
+        { "path": "$HOME/Media/pdfDocSearch" },
+        { "path": "$HOME/Media/pdfDocSearch/*" }
+      ]
+    }
   ]
 }

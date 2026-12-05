@@ -31,6 +31,7 @@
 	let pdfLimit: number = 25;
 	let totalCount = $derived(pagesReturned_pdfBookResults.length / 3);
 	let expandedBookTitle: string | null = $state(null);
+	let folderName = $state("");
 
 	function getCarouselGroupForMatch(
 		allResults: (PdfBookResult | null)[],
@@ -206,7 +207,19 @@
 		}
 
 		const today = new Date().toISOString().split('T')[0];
-		const defaultFilename = `${$searchQueryWritable}-${today}`;
+		const downloadFolder = folderName.trim();
+		if (
+			downloadFolder === '.' ||
+			downloadFolder === '..' ||
+			/[<>:"/\\|?*]/.test(downloadFolder) ||
+			Array.from(downloadFolder).some((character) => character.charCodeAt(0) < 32)
+		) {
+			alert('Enter a single folder name, such as history.');
+			return;
+		}
+
+		const filenameQuery = $searchQueryWritable.replace(/[<>:"/\\|?*]/g, '-');
+		const defaultFilename = `${filenameQuery}-${today}.txt`;
 
 		const checkedPages: Array<{ bookTitle: string; pageNum: number; text: string }> = [];
 
@@ -272,11 +285,16 @@
 			.join('\n\n');
 
 		try {
+			const { homeDir, join } = await import('@tauri-apps/api/path');
 			const { save } = await import('@tauri-apps/plugin-dialog');
-			const { writeTextFile } = await import('@tauri-apps/plugin-fs');
+			const { mkdir, writeTextFile } = await import('@tauri-apps/plugin-fs');
+
+			const downloadRoot = await join(await homeDir(), 'Media', 'pdfDocSearch');
+			const downloadDir = downloadFolder ? await join(downloadRoot, downloadFolder) : downloadRoot;
+			await mkdir(downloadDir, { recursive: true });
 
 			const filePath = await save({
-				defaultPath: defaultFilename,
+				defaultPath: await join(downloadDir, defaultFilename),
 				filters: [
 					{
 						name: 'Text',
@@ -438,6 +456,13 @@ bg-gradient-to-b p-1 [grid-template-areas:'routing_routing_routing'_'header_head
 				onclick={handleDownloadPdfsForPdfBlock}
 				class="font-comic shadow-soft mb-1 ml-5 cursor-pointer rounded-md border-[#333333] bg-[#3e228c] px-4
         py-2 !text-base text-white hover:bg-[#3206de] sm:!text-lg md:!text-xl lg:!text-2xl"
+			/>
+			<input
+				id="folderName"
+				type="text"
+				placeholder="Folder Name"
+				bind:value={folderName}
+				class="rounded border-2 border-gray-300 p-2 w-48 h-12 placeholder:text-gray-300 placeholder:text-2xl"
 			/>
 		</div>
 	{:else}
